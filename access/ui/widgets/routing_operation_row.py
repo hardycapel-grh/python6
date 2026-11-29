@@ -1,4 +1,5 @@
 from PySide6.QtWidgets import (
+    QDialog,
     QWidget,
     QHBoxLayout,
     QComboBox,
@@ -9,7 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from PySide6.QtCore import Signal, QSize
-
+from ui.dialogs.notes_editor_dialog import (NotesEditorDialog)
 
 ROW_HEIGHT = 26
 
@@ -19,9 +20,15 @@ class RoutingOperationRow(QWidget):
     changed = Signal()
     remove_requested = Signal(QWidget)
 
-    def __init__(self, work_centres, parent=None):
+    def __init__(
+        self,
+        work_centres,
+        instructions,
+        parent=None
+    ):
         super().__init__(parent)
         self.work_centres = work_centres
+        self.instructions = instructions
         self.setSizePolicy(
             QSizePolicy.Preferred,
             QSizePolicy.Fixed
@@ -110,27 +117,45 @@ class RoutingOperationRow(QWidget):
         # ---------------------------------------------------------
         # Operation Instruction
         # ---------------------------------------------------------
-        self.operation_instruction_le = QLineEdit()
+        self.instruction_cb = QComboBox()
+        self.instruction_cb.addItem("")
+        self.instruction_cb.setEditable(True)
 
-        self.operation_instruction_le.setPlaceholderText(
-            "Operation Instruction"
-        )
+        for instruction in self.instructions:
 
-        self.operation_instruction_le.textChanged.connect(
+            code = instruction.get(
+                "instruction_code",
+                ""
+            )
+
+            title = instruction.get(
+                "title",
+                ""
+            )
+
+            self.instruction_cb.addItem(
+                f"{code} - {title}"
+            )
+
+        self.instruction_cb.currentIndexChanged.connect(
             self.changed
         )
 
         # ---------------------------------------------------------
         # Notes
         # ---------------------------------------------------------
+        self.notes_text = ""
+
         self.notes_le = QLineEdit()
 
+        self.notes_le.setReadOnly(True)
+
         self.notes_le.setPlaceholderText(
-            "Notes"
+            "Double-click to edit notes..."
         )
 
-        self.notes_le.textChanged.connect(
-            self.changed
+        self.notes_le.mouseDoubleClickEvent = (
+            self._edit_notes
         )
 
         # ---------------------------------------------------------
@@ -177,7 +202,7 @@ class RoutingOperationRow(QWidget):
         )
 
         layout.addWidget(
-            self.operation_instruction_le,
+            self.instruction_cb,
             stretch=2
         )
 
@@ -208,22 +233,43 @@ class RoutingOperationRow(QWidget):
 
     def get_data(self):
 
-        operation = (
-            self.operation_le.text()
-            .strip()
-        )
+        operation = self.operation_le.text().strip()
 
         if not operation:
             return None
 
+        try:
+            operation = int(operation)
+
+        except ValueError:
+
+            return None
+
+        instruction_text = (
+            self.instruction_cb.currentText()
+            .strip()
+        )
+
+        instruction_code = ""
+
+        if instruction_text:
+            instruction_code = (
+                instruction_text
+                .split(" - ")[0]
+                .strip()
+            )
+
         return {
             "operation": int(operation),
+
             "description":
-                self.description_le.text()
-                .strip(),
+                self.description_le.text().strip(),
 
             "work_centre":
                 self.work_centre_cb.currentText(),
+
+            "instruction_code":
+                instruction_code,
 
             "setup_hours":
                 self.setup_hours_sb.value(),
@@ -231,13 +277,7 @@ class RoutingOperationRow(QWidget):
             "run_hours":
                 self.run_hours_sb.value(),
 
-            "operation_instruction":
-                self.operation_instruction_le.text()
-                .strip(),
-
-            "notes":
-                self.notes_le.text()
-                .strip()
+            "notes":self.notes_text
         }
     
     def set_data(
@@ -247,7 +287,7 @@ class RoutingOperationRow(QWidget):
         work_centre,
         setup_hours,
         run_hours,
-        operation_instruction,
+        instruction_code,
         notes
     ):
 
@@ -276,10 +316,56 @@ class RoutingOperationRow(QWidget):
             float(run_hours)
         )
 
-        self.operation_instruction_le.setText(
-            operation_instruction
+        for i in range(
+            self.instruction_cb.count()
+        ):
+
+            text = self.instruction_cb.itemText(i)
+
+            if (
+                text.split(" - ")[0]
+                == instruction_code
+            ):
+                self.instruction_cb.setCurrentIndex(i)
+                break
+
+
+
+        self.notes_text = notes or ""
+
+        preview = self.notes_text.replace(
+            "\n",
+            " "
         )
 
+        if len(preview) > 50:
+            preview = preview[:50] + "..."
+
         self.notes_le.setText(
-            notes
+            preview
         )
+
+    def _edit_notes(self, event):
+
+        dlg = NotesEditorDialog(
+            self.notes_text,
+            self
+        )
+
+        if dlg.exec() == QDialog.Accepted:
+
+            self.notes_text = dlg.notes()
+
+            preview = self.notes_text.replace(
+                "\n",
+                " "
+            )
+
+            if len(preview) > 50:
+                preview = preview[:50] + "..."
+
+            self.notes_le.setText(
+                preview
+            )
+
+            self.changed.emit()

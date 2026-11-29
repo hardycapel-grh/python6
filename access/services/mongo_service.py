@@ -86,6 +86,9 @@ class MongoService:
             self.uom_list = self.db["uom_list"]
             self.suppliers = self.db["suppliers"]
             self.store_locations = self.db["store_locations"]
+            self.operation_instructions = (
+                self.db.operation_instructions
+            )
 
             self.work_centres = self.db.work_centres
             self.bom = self.db["bom"]

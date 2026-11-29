@@ -79,12 +79,20 @@ class RoutingEditorPage(QWidget):
             240
         )
 
+        self.instructions = list(
+            self.mongo.operation_instructions.find({
+                "active": True
+            })
+        )
+
+        self.editor = RoutingEditorWidget(
+            self.work_centres,
+            self.instructions
+        )
+
         # ---------------------------------------------------------
         # Routing Editor
         # ---------------------------------------------------------
-        self.editor = RoutingEditorWidget(
-            self.work_centres
-        )
 
         self.editor.dirty_changed.connect(
             self._on_dirty_changed
@@ -382,6 +390,13 @@ class RoutingEditorPage(QWidget):
             []
         ):
 
+            instruction_code = op.get(
+                "instruction_code"
+            )
+
+            if not instruction_code:
+                instruction_code = ""
+
             self.editor.add_operation(
                 operation=op.get(
                     "operation",
@@ -398,6 +413,8 @@ class RoutingEditorPage(QWidget):
                     ""
                 ),
 
+                instruction_code=instruction_code,
+
                 setup_hours=op.get(
                     "setup_hours",
                     0
@@ -406,11 +423,6 @@ class RoutingEditorPage(QWidget):
                 run_hours=op.get(
                     "run_hours",
                     0
-                ),
-
-                operation_instruction=op.get(
-                    "operation_instruction",
-                    ""
                 ),
 
                 notes=op.get(

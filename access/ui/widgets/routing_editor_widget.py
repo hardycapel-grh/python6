@@ -21,9 +21,10 @@ class RoutingEditorWidget(QWidget):
 
     dirty_changed = Signal(bool)
 
-    def __init__(self, work_centres, parent=None):
+    def __init__(self, work_centres, instructions, parent=None):
         super().__init__(parent)
         self.work_centres = work_centres
+        self.instructions = instructions
         self.is_dirty = False
         self.block_dirty_signals = False
 
@@ -147,8 +148,32 @@ class RoutingEditorWidget(QWidget):
     # ---------------------------------------------------------
     def _add_operation(self):
 
+        next_operation = 10
+
+        existing_ops = self.get_routing_data()
+
+        if existing_ops:
+
+            try:
+
+                highest_op = max(
+                    int(op.get("operation", 0))
+                    for op in existing_ops
+                )
+
+                next_operation = highest_op + 10
+
+            except (TypeError, ValueError):
+
+                next_operation = 10
+
         row = RoutingOperationRow(
-            self.work_centres
+            self.work_centres,
+            self.instructions
+        )
+
+        row.operation_le.setText(
+            str(next_operation)
         )
 
         row.remove_requested.connect(
@@ -221,12 +246,13 @@ class RoutingEditorWidget(QWidget):
         work_centre,
         setup_hours,
         run_hours,
-        operation_instruction,
+        instruction_code,
         notes
     ):
 
         row = RoutingOperationRow(
-            self.work_centres
+            self.work_centres,
+            self.instructions
         )
 
         row.set_data(
@@ -235,7 +261,7 @@ class RoutingEditorWidget(QWidget):
             work_centre=work_centre,
             setup_hours=setup_hours,
             run_hours=run_hours,
-            operation_instruction=operation_instruction,
+            instruction_code=instruction_code,
             notes=notes
         )
 
