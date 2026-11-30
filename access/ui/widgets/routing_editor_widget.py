@@ -5,7 +5,8 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QFrame,
-    QSizePolicy
+    QSizePolicy,
+    QMessageBox
 )
 
 from PySide6.QtCore import Signal
@@ -13,6 +14,7 @@ from PySide6.QtCore import Signal
 from ui.widgets.routing_operation_row import (
     RoutingOperationRow
 )
+
 
 
 class RoutingEditorWidget(QWidget):
@@ -184,6 +186,10 @@ class RoutingEditorWidget(QWidget):
             lambda: self._set_dirty(True)
         )
 
+        row.clone_requested.connect(
+            self._clone_operation
+        )
+
         frame = QFrame()
 
         frame_layout = QVBoxLayout(frame)
@@ -269,6 +275,10 @@ class RoutingEditorWidget(QWidget):
             self._remove_operation
         )
 
+        row.clone_requested.connect(
+            self._clone_operation
+        )
+
         row.changed.connect(
             lambda: self._set_dirty(True)
         )
@@ -324,11 +334,38 @@ class RoutingEditorWidget(QWidget):
             if data:
                 operations.append(data)
 
+
         # ---------------------------------------------------------
-        # Sort by operation number before saving
+        # Validate operation numbers
+        # ---------------------------------------------------------
+        operation_numbers = [
+            op["operation"]
+            for op in operations
+        ]
+
+        duplicates = {
+            op
+            for op in operation_numbers
+            if operation_numbers.count(op) > 1
+        }
+
+        if duplicates:
+
+            duplicate_text = ", ".join(
+                str(op)
+                for op in sorted(duplicates)
+            )
+
+            raise ValueError(
+                f"Duplicate operation numbers found: "
+                f"{duplicate_text}"
+            )
+
+        # ---------------------------------------------------------
+        # Sort by operation number
         # ---------------------------------------------------------
         operations.sort(
-            key=lambda op: int(op.get("operation", 0))
+            key=lambda op: op["operation"]
         )
 
         return operations
@@ -336,11 +373,55 @@ class RoutingEditorWidget(QWidget):
     # ---------------------------------------------------------
     # Save
     # ---------------------------------------------------------
+
     def _save_routing(self):
+        try:
 
-        self.save_requested.emit({
-            "operations":
-                self.get_routing_data()
-        })
+            self.save_requested.emit({
+                "operations":
+                    self.get_routing_data()
+            })
 
-        self._clear_dirty()
+            self._clear_dirty()
+
+        except ValueError as e:
+
+            QMessageBox.warning(
+                self,
+                "Invalid Routing",
+                str(e)
+            )
+
+    def _clone_operation(
+        self,
+        source_row
+    ): 
+        data = source_row.get_data()
+
+        if not data:
+            return   
+
+        next_operation = 10
+
+        routing = self.get_routing_data()
+
+        if routing:
+
+            highest = max(
+                op["operation"]
+                for op in routing
+            )
+
+            next_operation = highest + 10        
+
+        self.add_operation(
+            operation=next_operation,
+            description=data["description"],
+            work_centre=data["work_centre"],
+            instruction_code=data["instruction_code"],
+            setup_hours=data["setup_hours"],
+            run_hours=data["run_hours"],
+            notes=data["notes"]
+        )
+
+        self._set_dirty(True)

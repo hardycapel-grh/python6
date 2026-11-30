@@ -9,7 +9,8 @@ from PySide6.QtWidgets import (
     QSizePolicy
 )
 
-from PySide6.QtCore import Signal, QSize
+from PySide6.QtCore import Qt, Signal, QSize
+from PySide6.QtGui import QIntValidator
 from ui.dialogs.notes_editor_dialog import (NotesEditorDialog)
 
 ROW_HEIGHT = 26
@@ -19,6 +20,7 @@ class RoutingOperationRow(QWidget):
 
     changed = Signal()
     remove_requested = Signal(QWidget)
+    clone_requested = Signal(QWidget)
 
     def __init__(
         self,
@@ -42,8 +44,17 @@ class RoutingOperationRow(QWidget):
         # Operation Number
         # ---------------------------------------------------------
         self.operation_le = QLineEdit()
+
         self.operation_le.setPlaceholderText("Op")
+
         self.operation_le.setMaximumWidth(60)
+        self.operation_le.setAlignment(
+            Qt.AlignCenter
+        )
+
+        self.operation_le.setValidator(
+            QIntValidator(1, 99999, self)
+        )
 
         self.operation_le.textChanged.connect(
             self.changed
@@ -170,6 +181,18 @@ class RoutingOperationRow(QWidget):
         )
 
         # ---------------------------------------------------------
+        # Clone
+        # ---------------------------------------------------------        
+
+        self.clone_btn = QPushButton(
+            "Clone"
+        )
+
+        self.clone_btn.clicked.connect(
+            self._on_clone
+        )
+
+        # ---------------------------------------------------------
         # Layout
         # ---------------------------------------------------------
         layout = QHBoxLayout()
@@ -209,6 +232,10 @@ class RoutingOperationRow(QWidget):
         layout.addWidget(
             self.notes_le,
             stretch=1
+        )
+
+        layout.addWidget(
+            self.clone_btn
         )
 
         layout.addWidget(
@@ -369,3 +396,11 @@ class RoutingOperationRow(QWidget):
             )
 
             self.changed.emit()
+
+    def _on_clone(self):
+
+        self.clone_requested.emit(
+            self
+        )
+
+        self.changed.emit()            
