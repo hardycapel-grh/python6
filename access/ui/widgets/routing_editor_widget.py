@@ -6,7 +6,8 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QFrame,
     QSizePolicy,
-    QMessageBox
+    QMessageBox,
+    QInputDialog
 )
 
 from PySide6.QtCore import Signal
@@ -20,8 +21,8 @@ from ui.widgets.routing_operation_row import (
 class RoutingEditorWidget(QWidget):
 
     save_requested = Signal(dict)
-
     dirty_changed = Signal(bool)
+    copy_requested = Signal()
 
     def __init__(self, work_centres, instructions, parent=None):
         super().__init__(parent)
@@ -29,6 +30,7 @@ class RoutingEditorWidget(QWidget):
         self.instructions = instructions
         self.is_dirty = False
         self.block_dirty_signals = False
+        self.operation_rows = []
 
         # ---------------------------------------------------------
         # Buttons
@@ -39,6 +41,14 @@ class RoutingEditorWidget(QWidget):
 
         self.save_btn = QPushButton(
             "Save Routing"
+        )
+
+        self.copy_from_btn = QPushButton(
+            "Copy Routing From..."
+        )
+
+        self.copy_from_btn.clicked.connect(
+            self.copy_requested.emit
         )
 
         self.add_btn.clicked.connect(
@@ -103,6 +113,10 @@ class RoutingEditorWidget(QWidget):
 
         toolbar.addWidget(
             self.save_btn
+        )
+
+        toolbar.addWidget(
+            self.copy_from_btn
         )
 
         toolbar.addStretch()
@@ -210,6 +224,11 @@ class RoutingEditorWidget(QWidget):
         )
 
         self._set_dirty(True)
+
+        self.operation_rows.append(row)
+
+
+        return row
 
     # ---------------------------------------------------------
     # Remove Operation
@@ -423,5 +442,26 @@ class RoutingEditorWidget(QWidget):
             run_hours=data["run_hours"],
             notes=data["notes"]
         )
+
+        self._set_dirty(True)
+
+    def load_operations(self, operations):
+
+        self.clear_operations()
+
+        for op in operations:
+
+            self.add_operation(
+                operation=op.get("operation", ""),
+                description=op.get("description", ""),
+                work_centre=op.get("work_centre", ""),
+                setup_hours=op.get("setup_hours", 0),
+                run_hours=op.get("run_hours", 0),
+                instruction_code=op.get(
+                    "instruction_code",
+                    ""
+                ),
+                notes=op.get("notes", "")
+            )
 
         self._set_dirty(True)

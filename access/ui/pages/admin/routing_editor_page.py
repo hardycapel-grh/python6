@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QLabel,
+    QInputDialog,
     QMessageBox,
     QComboBox
 )
@@ -20,6 +21,7 @@ from ui.widgets.assembly_search_widget import (
 from ui.components.logger_utils import (
     log_event
 )
+
 
 
 class RoutingEditorPage(QWidget):
@@ -43,6 +45,8 @@ class RoutingEditorPage(QWidget):
                 {"active": True}
             )
         )
+
+        self.current_item = None
 
         # ---------------------------------------------------------
         # Title
@@ -88,6 +92,9 @@ class RoutingEditorPage(QWidget):
         self.editor = RoutingEditorWidget(
             self.work_centres,
             self.instructions
+        )
+        self.editor.copy_requested.connect(
+            self._copy_routing_from
         )
 
         # ---------------------------------------------------------
@@ -467,6 +474,8 @@ class RoutingEditorPage(QWidget):
         item_dict
     ):
 
+        self.current_item = item_dict
+
         cb = self.editor.assembly_cb
 
         target_part = item_dict.get(
@@ -505,3 +514,80 @@ class RoutingEditorPage(QWidget):
         self.editor.clear_operations()
         self.editor.block_dirty_signals = False
         self._on_dirty_changed(False)            
+
+    def _copy_routing_from(self):
+
+        if not self.current_item:
+            return
+
+        current_part = self.current_item.get(
+            "part_number",
+            ""
+        )
+
+        if not current_part:
+            return
+
+        items = sorted(
+            {
+                item.get("part_number", "")
+                for item in self.items_list
+            }
+        )
+
+        source_part, ok = QInputDialog.getItem(
+            self,
+            "Copy Routing",
+            "Select Source Part",
+            items,
+            0,
+            False
+        )
+
+        if not ok or not source_part:
+            return
+
+        if source_part == current_part:
+
+            QMessageBox.warning(
+                self,
+                "Invalid Selection",
+                "Cannot copy from the same part."
+            )
+
+            return
+
+        routing = self.mongo.routing.find_one(
+            {
+                "assembly_part_number": source_part
+            },
+            sort=[("created_at", -1)]
+        )
+
+        if not routing:
+
+            QMessageBox.warning(
+                self,
+                "No Routing Found",
+                f"No routing exists for {source_part}"
+            )
+
+            return
+
+        reply = QMessageBox.question(
+            self,
+            "Copy Routing",
+            (
+                f"Replace the current routing "
+                f"with the routing from "
+                f"{source_part}?"
+            ),
+            QMessageBox.Yes | QMessageBox.No
+        )
+
+        if reply != QMessageBox.Yes:
+            return
+
+        self.editor.load_operations(
+            routing.get("operations", [])
+        )    
