@@ -30,7 +30,7 @@ class EditShopOrderDialog(QDialog):
             f"Shop Order {shop_order['sho_number']}"
         )
 
-        self.setMinimumSize(800, 600)
+        self.setMinimumSize(1000, 700)
 
         main_layout = QVBoxLayout(self)
 
@@ -94,6 +94,11 @@ class EditShopOrderDialog(QDialog):
         )
         self.txt_bom_revision.setReadOnly(True)
 
+        self.txt_routing_revision = QLineEdit(
+            str(shop_order.get("routing_revision", ""))
+        )
+        self.txt_routing_revision.setReadOnly(True)
+
         header_box = QGroupBox("Shop Order Details")
 
         header_layout = QHBoxLayout(header_box)
@@ -106,13 +111,15 @@ class EditShopOrderDialog(QDialog):
         left_form.addRow("SO Number:", self.txt_so_number)
         left_form.addRow("Customer:", self.txt_customer)
         left_form.addRow("Required Date:", self.txt_req_date)
+        left_form.addRow("BOM Revision:", self.txt_bom_revision)
 
         right_form.addRow("Part Number:", self.txt_part_number)
         right_form.addRow("Description:", self.txt_description)
         right_form.addRow("Qty:", self.txt_qty)
         right_form.addRow("UOM:", self.txt_uom)
         right_form.addRow("Status:", self.txt_status)
-        right_form.addRow("BOM Revision:", self.txt_bom_revision)
+        right_form.addRow("Routing Revision:", self.txt_routing_revision)
+
         header_layout.addLayout(left_form)
         header_layout.addLayout(right_form)
 
@@ -171,11 +178,54 @@ class EditShopOrderDialog(QDialog):
         # ---------------------------------------------------------
         # Placeholder Sections
         # ---------------------------------------------------------
-        routing_box = QGroupBox("Routing")
+        routing_box = QGroupBox("Shop Order Routing")
         routing_layout = QVBoxLayout(routing_box)
-        routing_layout.addWidget(
-            QLineEdit("Routing will be added later")
+
+        routing_button_row = QHBoxLayout()
+
+        self.btn_load_master_routing = QPushButton(
+            "Load Master Routing"
         )
+
+        routing_button_row.addWidget(
+            self.btn_load_master_routing
+        )
+
+        routing_layout.addLayout(
+            routing_button_row
+        )
+
+        self.routing_list = QListWidget()
+
+        routing_layout.addWidget(
+            self.routing_list
+        )
+
+        self.btn_edit_routing = QPushButton(
+            "Edit Routing"
+        )
+
+        routing_button_row.addWidget(
+            self.btn_load_master_routing
+        )
+
+        routing_button_row.addWidget(
+            self.btn_edit_routing
+        )
+
+        self.btn_edit_routing.clicked.connect(
+            self._edit_routing
+        )
+
+        # main_layout.addWidget(
+        #     routing_box
+        # )
+
+        self.btn_load_master_routing.clicked.connect(
+            self._load_master_routing
+        )
+
+        self._load_shop_routing()
 
         main_layout.addWidget(routing_box)
 
@@ -371,7 +421,30 @@ class EditShopOrderDialog(QDialog):
         if shop_bom_loaded:
             self.btn_load_master_bom.setText("BOM Loaded")
         else:
-            self.btn_load_master_bom.setText("Load Master BOM")        
+            self.btn_load_master_bom.setText("Load Master BOM")
+
+        shop_routing_loaded = bool(
+            self.shop_order.get(
+                "shop_routing",
+                []
+            )
+        )
+
+        self.btn_load_master_routing.setEnabled(
+            can_edit
+            and status == "released"
+            and not shop_routing_loaded
+        )
+
+        if shop_routing_loaded:
+            self.btn_load_master_routing.setText(
+                "Routing Loaded"
+            )
+        else:
+            self.btn_load_master_routing.setText(
+                "Load Master Routing"
+            )
+
 
     def _load_shop_bom(self):
 
@@ -463,11 +536,7 @@ class EditShopOrderDialog(QDialog):
             bom.get("revision")
         )
 
-        self.txt_bom_revision.setText(
-            str(
-                self.shop_order["bom_revision"]
-            )
-        )
+        
 
         self.shop_order["bom_loaded_by"] = (
             self.user.username
@@ -556,4 +625,204 @@ class EditShopOrderDialog(QDialog):
             self,
             "Saved",
             "Shop Order BOM updated."
-        )        
+        ) 
+
+    def _load_shop_routing(self):
+
+        self.routing_list.clear()
+
+        routing = self.shop_order.get(
+            "shop_routing",
+            []
+        )
+
+        if not routing:
+
+            self.routing_list.addItem(
+                "No Shop Order Routing loaded."
+            )
+
+            return
+
+        for op in routing:
+
+            display = (
+                f"{op.get('operation', '')} | "
+                f"{op.get('description', '')} | "
+                f"{op.get('work_centre', '')}"
+            )
+
+            self.routing_list.addItem(
+                display
+            )             
+
+    def _load_master_routing(self):
+
+        if self.shop_order.get(
+            "status"
+        ) != "released":
+
+            QMessageBox.warning(
+                self,
+                "Not Allowed",
+                "The Shop Order must be released before a routing can be loaded."
+            )
+
+            return
+
+        assembly_part = self.shop_order.get(
+            "part_number"
+        )
+
+        routings = list(
+            self.mongo.routing.find({
+                "assembly_part_number":
+                    assembly_part
+            })
+        )
+
+        if not routings:
+
+            QMessageBox.warning(
+                self,
+                "No Routing Found",
+                f"No routing exists for {assembly_part}"
+            )
+
+            return
+
+        routing = max(
+            routings,
+            key=lambda r: r.get(
+                "created_at",
+                datetime.min
+            )
+        )
+
+        self.shop_order["shop_routing"] = (
+            routing.get(
+                "operations",
+                []
+            )
+        )
+
+        self.shop_order["routing_revision"] = (
+            routing.get(
+                "revision"
+            )
+        )
+
+        self.shop_order["routing_loaded_by"] = (
+            self.user.username
+        )
+
+        self.shop_order["routing_loaded_at"] = (
+            datetime.utcnow()
+        )
+
+        self.mongo.shop_orders.update_one(
+            {
+                "sho_number":
+                    self.shop_order[
+                        "sho_number"
+                    ]
+            },
+            {
+                "$set": {
+
+                    "shop_routing":
+                        self.shop_order[
+                            "shop_routing"
+                        ],
+
+                    "routing_revision":
+                        self.shop_order[
+                            "routing_revision"
+                        ],
+
+                    "routing_loaded_by":
+                        self.shop_order[
+                            "routing_loaded_by"
+                        ],
+
+                    "routing_loaded_at":
+                        self.shop_order[
+                            "routing_loaded_at"
+                        ]
+                }
+            }
+        )
+
+        self.txt_routing_revision.setText(
+            str(
+                routing.get(
+                    "revision",
+                    ""
+                )
+            )
+        )
+
+        self._load_shop_routing()
+
+        QMessageBox.information(
+            self,
+            "Routing Loaded",
+            f"Master Routing Revision "
+            f"{routing.get('revision', '?')} loaded."
+        )              
+
+    def _edit_routing(self):
+
+        work_centres = list(
+            self.mongo.work_centres.find(
+                {"active": True}
+            )
+        )
+
+        instructions = list(
+            self.mongo.operation_instructions.find(
+                {"active": True}
+            )
+        )
+
+        from ui.pages.shop.edit_shop_order_routing_dialog import (
+            EditShopOrderRoutingDialog
+        )
+
+        dlg = EditShopOrderRoutingDialog(
+            work_centres,
+            instructions,
+            self.shop_order.get(
+                "shop_routing",
+                []
+            ),
+            self
+        )
+
+        if dlg.exec() != QDialog.Accepted:
+            return
+
+        self.shop_order["shop_routing"] = (
+            dlg.routing_data()
+        )
+
+        self.mongo.shop_orders.update_one(
+            {
+                "sho_number":
+                    self.shop_order["sho_number"]
+            },
+            {
+                "$set": {
+                    "shop_routing":
+                        self.shop_order["shop_routing"]
+                }
+            }
+        )
+
+        self._load_shop_routing()
+
+        QMessageBox.information(
+            self,
+            "Saved",
+            "Shop Order Routing updated."
+        )

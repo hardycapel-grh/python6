@@ -24,7 +24,14 @@ class RoutingEditorWidget(QWidget):
     dirty_changed = Signal(bool)
     copy_requested = Signal()
 
-    def __init__(self, work_centres, instructions, parent=None):
+    def __init__(
+        self,
+        work_centres,
+        instructions,
+        show_save_button=True,
+        show_copy_button=True,
+        parent=None
+    ):
         super().__init__(parent)
         self.work_centres = work_centres
         self.instructions = instructions
@@ -35,6 +42,9 @@ class RoutingEditorWidget(QWidget):
         # ---------------------------------------------------------
         # Buttons
         # ---------------------------------------------------------
+        self.show_save_button = show_save_button
+        self.show_copy_button = show_copy_button
+
         self.add_btn = QPushButton(
             "Add Operation"
         )
@@ -57,6 +67,14 @@ class RoutingEditorWidget(QWidget):
 
         self.save_btn.clicked.connect(
             self._save_routing
+        )
+
+        self.save_btn.setVisible(
+            self.show_save_button
+        )
+
+        self.copy_from_btn.setVisible(
+            self.show_copy_button
         )
 
         # ---------------------------------------------------------
