@@ -200,6 +200,7 @@ class BOMEditorPage(QWidget):
         # -----------------------------------------------------
         if numeric_boms:
             numeric_boms.sort(key=lambda x: x[0])
+
             latest_rev, latest_bom = numeric_boms[-1]
 
             self.mongo.log_event(
@@ -217,21 +218,37 @@ class BOMEditorPage(QWidget):
                 bom_revision=latest_rev
             )
 
-            self._load_bom_into_editor(latest_bom)
+            self._load_bom_into_editor(
+                latest_bom
+            )
 
-            next_rev = str(latest_rev + 1)
+            next_rev = str(
+                latest_rev + 1
+            )
+
             self.editor.next_revision = next_rev
 
             self.editor.revision_cb.clear()
-            self.editor.revision_cb.addItem(next_rev)
-            self.editor.revision_cb.setEnabled(False)
+
+            self.editor.revision_cb.addItem(
+                next_rev
+            )
+
+            self.editor.revision_cb.setEnabled(
+                False
+            )
 
             self.loading_bom = False
+
             return
 
         # -----------------------------------------------------
         # CASE 2: No BOMs exist → start at revision 1
         # -----------------------------------------------------
+        self.editor.source_revision_le.setText(
+            "-"
+        )
+
         next_rev = "1"
 
         self.mongo.log_event(
@@ -286,7 +303,14 @@ class BOMEditorPage(QWidget):
                 f"into editor"
             )
         )
-
+        self.editor.source_revision_le.setText(
+            str(
+                bom_doc.get(
+                    "revision",
+                    "-"
+                )
+            )
+        )
         self.editor.loaded_revision = bom_doc["revision"]
         self.editor.clear_rows()
 

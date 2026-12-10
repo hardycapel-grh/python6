@@ -7,7 +7,7 @@ Generated: 2026-08-01T21:47:24.202852Z
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
-    QPushButton, QScrollArea, QFrame, QSizePolicy
+    QPushButton, QScrollArea, QFrame, QSizePolicy, QLineEdit
 )
 from PySide6.QtCore import Signal
 from ui.widgets.bom_line_row import BOMLineRow
@@ -48,6 +48,15 @@ class BOMEditorWidget(QWidget):
         # Revision selector
         # ---------------------------------------------------------
         # Pick the revision for the BOM being saved.
+        self.source_revision_le = QLineEdit()
+
+        self.source_revision_le.setReadOnly(
+            True
+        )
+
+        self.source_revision_le.setText(
+            "-"
+)
         self.revision_cb = QComboBox()
         self.revision_cb.addItems(["A", "B", "C"])
 
@@ -102,8 +111,26 @@ class BOMEditorWidget(QWidget):
         revision_layout = QHBoxLayout()
         revision_layout.setContentsMargins(0, 0, 0, 0)
         revision_layout.setSpacing(2)
-        revision_layout.addWidget(QLabel("Revision:"))
-        revision_layout.addWidget(self.revision_cb)
+
+        # revision_layout.addWidget(QLabel("Revision:"))
+        # revision_layout.addWidget(self.revision_cb)
+        revision_layout.addWidget(
+            QLabel("Source Revision:")
+        )
+
+        revision_layout.addWidget(
+            self.source_revision_le
+        )
+
+        revision_layout.addSpacing(20)
+
+        revision_layout.addWidget(
+            QLabel("Next Revision:")
+        )
+
+        revision_layout.addWidget(
+            self.revision_cb
+        )
         controls_layout.addLayout(revision_layout)
 
         top_layout.addLayout(controls_layout)

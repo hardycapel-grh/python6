@@ -7,7 +7,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QInputDialog,
     QMessageBox,
-    QComboBox
+    QComboBox,
+    QLineEdit
 )
 
 from ui.widgets.routing_editor_widget import (
@@ -140,6 +141,28 @@ class RoutingEditorPage(QWidget):
         )
 
         # ---------------------------------------------------------
+        # Source Revision
+        # ---------------------------------------------------------
+        self.editor.source_revision_le = QLineEdit()
+
+        self.editor.source_revision_le.setReadOnly(
+            True
+        )
+
+        self.editor.source_revision_le.setText(
+            "-"
+        )
+
+        # ---------------------------------------------------------
+        # Next Revision Selector
+        # ---------------------------------------------------------
+        self.editor.revision_cb = QComboBox()
+
+        self.editor.revision_cb.addItems(
+            ["1"]
+        )        
+
+        # ---------------------------------------------------------
         # Routing Revision Selector
         # ---------------------------------------------------------
         self.editor.revision_cb = QComboBox()
@@ -164,7 +187,17 @@ class RoutingEditorPage(QWidget):
         controls.addSpacing(20)
 
         controls.addWidget(
-            QLabel("Routing Revision:")
+            QLabel("Source Revision:")
+        )
+
+        controls.addWidget(
+            self.editor.source_revision_le
+        )
+
+        controls.addSpacing(20)
+
+        controls.addWidget(
+            QLabel("Next Revision:")
         )
 
         controls.addWidget(
@@ -341,6 +374,10 @@ class RoutingEditorPage(QWidget):
                 numeric_revs
             )
 
+            self.editor.source_revision_le.setText(
+                str(latest_rev)
+            )
+
             self.editor.revision_cb.clear()
 
             self.editor.revision_cb.addItem(
@@ -348,6 +385,10 @@ class RoutingEditorPage(QWidget):
             )
 
         else:
+
+            self.editor.source_revision_le.setText(
+                "-"
+            )
 
             self.editor.revision_cb.clear()
 
