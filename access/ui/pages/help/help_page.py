@@ -24,6 +24,7 @@ class HelpPage(QWidget):
             "Admin: Audit Log",
             "Admin: Suppliers",
             "Admin: BOM editor",
+            "Admin: Routing editor",
             "Labour Rates",
             "Inventory",
             "Sales Orders",
