@@ -35,6 +35,8 @@ class RoutingEditorPage(QWidget):
     ):
         super().__init__(parent)
 
+        print("Initializing Routing Editor Page")
+
         self.mongo = mongo
         self.user = user
 
@@ -160,7 +162,16 @@ class RoutingEditorPage(QWidget):
 
         self.editor.revision_cb.addItems(
             ["1"]
-        )        
+        )      
+
+        # ---------------------------------------------------------
+        # Routing Type
+        # ---------------------------------------------------------
+        self.editor.routing_type_cb = QComboBox()
+
+        self.editor.routing_type_cb.addItems(
+            ["Sequence", "Task"]
+        )  
 
         # ---------------------------------------------------------
         # Routing Revision Selector
@@ -202,6 +213,16 @@ class RoutingEditorPage(QWidget):
 
         controls.addWidget(
             self.editor.revision_cb
+        )
+
+        controls.addSpacing(20)
+
+        controls.addWidget(
+            QLabel("Routing Type:")
+        )
+
+        controls.addWidget(
+            self.editor.routing_type_cb
         )
 
         controls.addStretch()
@@ -281,6 +302,9 @@ class RoutingEditorPage(QWidget):
 
             "revision":
                 self.editor.revision_cb.currentText(),
+
+            "routing_type":
+                self.editor.routing_type_cb.currentText(),
 
             "operations":
                 routing_data.get(
@@ -429,6 +453,13 @@ class RoutingEditorPage(QWidget):
         routing_doc
     ):
 
+        self.editor.routing_type_cb.setCurrentText(
+            routing_doc.get(
+                "routing_type",
+                "Sequence"
+            )
+        )
+
         self.editor.block_dirty_signals = True
 
         self.editor.clear_operations()
@@ -552,9 +583,16 @@ class RoutingEditorPage(QWidget):
 
     def _clear_routing_editor(self):
         self.editor.block_dirty_signals = True
+
+        self.editor.routing_type_cb.setCurrentText(
+            "Sequence"
+        )
+
         self.editor.clear_operations()
+
         self.editor.block_dirty_signals = False
-        self._on_dirty_changed(False)            
+
+        self._on_dirty_changed(False)          
 
     def _copy_routing_from(self):
 

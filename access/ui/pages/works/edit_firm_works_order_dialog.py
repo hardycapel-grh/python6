@@ -19,7 +19,7 @@ class ShopOrderQuantityDialog(QDialog):
         parent=None
     ):
         super().__init__(parent)
-
+        
         self.setWindowTitle("Create Shop Order")
 
         remaining_qty = required_qty - allocated_qty
@@ -61,6 +61,8 @@ class EditFirmWorksOrderDialog(QDialog):
 
     def __init__(self, mongo, user, works_order, parent=None):
         super().__init__(parent)
+
+        print (f"Editing Firm Works Order: {works_order['wo_number']}")
 
         self.mongo = mongo
         self.user = user

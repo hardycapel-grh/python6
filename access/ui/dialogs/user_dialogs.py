@@ -31,7 +31,10 @@ class AddUserDialog(QDialog):
         self.username = QLineEdit()
         layout.addWidget(self.username)
 
-
+        # Clock Number
+        layout.addWidget(QLabel("Clock Number"))
+        self.clock_number = QLineEdit()
+        layout.addWidget(self.clock_number)
 
         # Password
         layout.addWidget(QLabel("Password"))
@@ -62,17 +65,19 @@ class AddUserDialog(QDialog):
 
     def _create_user(self):
         username = self.username.text().strip()
+        clock_number = self.clock_number.text().strip()
         email = self.email.text().strip()
         password = self.password.text().strip()
         role = self.role.currentText()
 
-        if not username or not email or not password:
+        if not username or not clock_number or not email or not password:
             QMessageBox.warning(self, "Missing Data", "All fields are required.")
             return
 
         try:
             user_doc = {
                 "username": username,
+                "clock_number": clock_number,
                 "email": email,
                 "password_hash": self.mongo.hash_password(password),
                 "role": role,
@@ -100,6 +105,13 @@ class EditUserDialog(QDialog):
         self.setWindowTitle(f"Edit User: {user_data.get('username')}")
 
         layout = QVBoxLayout(self)
+
+        # Clock Number
+        layout.addWidget(QLabel("Clock Number"))
+        self.clock_number = QLineEdit(
+            user_data.get("clock_number", "")
+        )
+        layout.addWidget(self.clock_number)
 
         # Email
         layout.addWidget(QLabel("Email"))
@@ -139,6 +151,7 @@ class EditUserDialog(QDialog):
 
     def _save(self):
         update_doc = {
+            "clock_number": self.clock_number.text().strip(),
             "email": self.email.text().strip(),
             "role": self.role.currentText(),
             "status": self.status.currentText()

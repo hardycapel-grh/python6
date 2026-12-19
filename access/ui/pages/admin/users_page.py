@@ -57,7 +57,13 @@ class UsersTableModel(QAbstractTableModel):
     def __init__(self, users):
         super().__init__()
         self.users = users
-        self.headers = ["Username", "Email", "Role", "Status"]
+        self.headers = [
+            "Username",
+            "Clock No",
+            "Email",
+            "Role",
+            "Status"
+        ]
 
     def get_user(self, row):
         return self.users[row]
@@ -78,6 +84,7 @@ class UsersTableModel(QAbstractTableModel):
         if role == Qt.DisplayRole:
             return [
                 user.get("username", ""),
+                user.get("clock_number", ""),
                 user.get("email", ""),
                 user.get("role", ""),
                 user.get("status", "")
@@ -98,6 +105,8 @@ class UsersTableModel(QAbstractTableModel):
 class UsersPage(QWidget):
     def __init__(self, user, mongo, parent=None):
         super().__init__(parent)
+
+        print(f"Initializing UsersPage for user: {user.username}")
 
         self.current_user = user
         self.mongo = mongo

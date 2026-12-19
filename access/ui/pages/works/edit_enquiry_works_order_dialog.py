@@ -13,6 +13,8 @@ class EditWorksOrderDialog(QDialog):
     def __init__(self, mongo, user, works_order, parent=None):
         super().__init__(parent)
 
+        print(f"Editing Enquiry Works Order: {works_order['wo_number']}")
+
         self.mongo = mongo
         self.user = user
         self.works_order = works_order

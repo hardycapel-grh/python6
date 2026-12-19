@@ -5,7 +5,15 @@ Generated: 2026-08-01T21:47:23.547891Z
 """
 
 
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QMessageBox, QHBoxLayout
+from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QLabel,
+    QMessageBox,
+    QHBoxLayout,
+    QPushButton
+)
+
 from datetime import datetime
 
 from ui.widgets.bom_editor_widget import BOMEditorWidget
@@ -20,6 +28,8 @@ class BOMEditorPage(QWidget):
     def __init__(self, mongo, user, parent=None):
         super().__init__(parent)
 
+        print ("Initializing BOMEditorPage")
+
         self.mongo = mongo
         self.user = user
 
@@ -31,6 +41,15 @@ class BOMEditorPage(QWidget):
         # ---------------------------------------------------------
         self.title = QLabel("Bill of Materials Editor")
         self.title.setStyleSheet("font-size: 20px; font-weight: bold;")
+
+        # ---------------------------------------------------------
+        # Refresh Inventory Button
+        # ---------------------------------------------------------
+        self.btn_refresh = QPushButton("Refresh Inventory")
+
+        self.btn_refresh.clicked.connect(
+            self._refresh_inventory
+        )
 
         # ---------------------------------------------------------
         # Load items list from DB
@@ -59,7 +78,14 @@ class BOMEditorPage(QWidget):
         # Layout
         # ---------------------------------------------------------
         main_layout = QVBoxLayout()
-        main_layout.addWidget(self.title)
+
+        title_layout = QHBoxLayout()
+
+        title_layout.addWidget(self.title)
+        title_layout.addStretch()
+        title_layout.addWidget(self.btn_refresh)
+
+        main_layout.addLayout(title_layout)
 
         # New horizontal layout for search + editor
         content_layout = QHBoxLayout()
@@ -71,10 +97,150 @@ class BOMEditorPage(QWidget):
         content_layout.addWidget(self.search_widget, stretch=0)
         content_layout.addWidget(self.editor, stretch=1)
 
+        self.content_layout = content_layout
+
         main_layout.addLayout(content_layout)
         main_layout.setContentsMargins(6, 6, 6, 6)
         self.setLayout(main_layout)
 
+    # ---------------------------------------------------------
+    # Refresh Inventory
+    # ---------------------------------------------------------
+    def _refresh_inventory(self):
+
+        # Protect unsaved BOM changes
+        if self.is_dirty:
+
+            reply = QMessageBox.question(
+                self,
+                "Unsaved Changes",
+                "The current BOM contains unsaved changes.\n\n"
+                "Refreshing will discard these changes.\n\n"
+                "Do you want to continue?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No
+            )
+
+            if reply != QMessageBox.Yes:
+                return
+
+        # Remember selected assembly
+        current_assembly = (
+            self.editor.assembly_cb.currentData()
+        )
+
+        # Get latest inventory before changing the UI
+        try:
+            new_items = list(
+                self.mongo.inventory.find({})
+            )
+
+        except Exception as e:
+
+            QMessageBox.critical(
+                self,
+                "Refresh Failed",
+                f"Unable to refresh inventory:\n{e}"
+            )
+
+            return
+
+        # Keep references to existing widgets
+        old_search = self.search_widget
+        old_editor = self.editor
+
+        # Create new widgets using refreshed inventory
+        new_search = AssemblySearchWidget(
+            new_items
+        )
+
+        new_search.selected_item_changed.connect(
+            self._on_item_selected
+        )
+
+        new_search.setFixedWidth(240)
+
+        new_editor = BOMEditorWidget(
+            new_items
+        )
+
+        new_editor.dirty_changed.connect(
+            self._on_dirty_changed
+        )
+
+        new_editor.save_requested.connect(
+            self._save_bom_to_db
+        )
+
+        new_editor.assembly_cb.currentIndexChanged.connect(
+            self._auto_increment_revision
+        )
+
+        # Replace widgets in existing layout
+        self.content_layout.replaceWidget(
+            old_search,
+            new_search
+        )
+
+        self.content_layout.replaceWidget(
+            old_editor,
+            new_editor
+        )
+
+        # Update references
+        self.items_list = new_items
+        self.search_widget = new_search
+        self.editor = new_editor
+
+        # Remove old widgets
+        old_search.hide()
+        old_editor.hide()
+
+        old_search.deleteLater()
+        old_editor.deleteLater()
+
+        # Restore selected assembly
+        if current_assembly:
+
+            part_number = current_assembly.get(
+                "part_number"
+            )
+
+            revision = current_assembly.get(
+                "revision"
+            )
+
+            cb = self.editor.assembly_cb
+
+            for i in range(cb.count()):
+
+                data = cb.itemData(i)
+
+                if not data:
+                    continue
+
+                if (
+                    data.get("part_number") == part_number
+                    and
+                    data.get("revision") == revision
+                ):
+
+                    cb.blockSignals(True)
+                    cb.setCurrentIndex(i)
+                    cb.blockSignals(False)
+
+                    break
+
+        # Reload BOM for current assembly
+        self._auto_increment_revision()
+
+        self.clear_dirty()
+
+        QMessageBox.information(
+            self,
+            "Inventory Refreshed",
+            "The inventory list has been refreshed."
+        )
 
     # ---------------------------------------------------------
     # SAVE BOM

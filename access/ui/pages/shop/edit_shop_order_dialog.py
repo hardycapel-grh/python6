@@ -22,6 +22,8 @@ class EditShopOrderDialog(QDialog):
     def __init__(self, mongo, user, shop_order, parent=None):
         super().__init__(parent)
 
+        print(f"Editing Shop Order: {shop_order['sho_number']}")
+
         self.mongo = mongo
         self.user = user
         self.shop_order = shop_order
@@ -99,6 +101,18 @@ class EditShopOrderDialog(QDialog):
         )
         self.txt_routing_revision.setReadOnly(True)
 
+        # ---------------------------------------------------------
+        # Routing Type
+        # ---------------------------------------------------------
+        self.txt_routing_type = QLineEdit(
+            shop_order.get(
+                "shop_routing_type",
+                "Sequence"
+            )
+        )
+        self.txt_routing_type.setReadOnly(True)
+
+
         header_box = QGroupBox("Shop Order Details")
 
         header_layout = QHBoxLayout(header_box)
@@ -119,6 +133,7 @@ class EditShopOrderDialog(QDialog):
         right_form.addRow("UOM:", self.txt_uom)
         right_form.addRow("Status:", self.txt_status)
         right_form.addRow("Routing Revision:", self.txt_routing_revision)
+        right_form.addRow("Routing Type:", self.txt_routing_type)
 
         header_layout.addLayout(left_form)
         header_layout.addLayout(right_form)
@@ -712,6 +727,16 @@ class EditShopOrderDialog(QDialog):
             )
         )
 
+        # ---------------------------------------------------------
+        # Copy Routing Type from Master
+        # ---------------------------------------------------------
+        self.shop_order["shop_routing_type"] = (
+            routing.get(
+                "routing_type",
+                "Sequence"
+            )
+        )
+
         self.shop_order["routing_loaded_by"] = (
             self.user.username
         )
@@ -740,6 +765,11 @@ class EditShopOrderDialog(QDialog):
                             "routing_revision"
                         ],
 
+                    "shop_routing_type":
+                        self.shop_order[
+                            "shop_routing_type"
+                        ],                        
+
                     "routing_loaded_by":
                         self.shop_order[
                             "routing_loaded_by"
@@ -761,6 +791,11 @@ class EditShopOrderDialog(QDialog):
                 )
             )
         )
+
+        self.txt_routing_type.setText(
+            self.shop_order["shop_routing_type"]
+        )
+
 
         self._load_shop_routing()
 
