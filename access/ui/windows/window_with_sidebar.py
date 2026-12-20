@@ -95,12 +95,25 @@ class WindowWithSidebar(QMainWindow):
         user = getattr(self, "current_user", None) or getattr(self, "user", None)
         username = user.username if user else "unknown"
 
+        # ---------------------------------------------------------
         # Reuse existing page
+        # ---------------------------------------------------------
         if factory in self._open_pages:
-            log_event("info", "Admin page reused",
-                    user=username, page=str(factory))
+
+            log_event(
+                "info",
+                "Admin page reused",
+                user=username,
+                page=str(factory)
+            )
+
             page = self._open_pages[factory]
+
+            # Display existing page
             self.stack.setCurrentWidget(page)
+
+
+
             return
 
         # Create new page

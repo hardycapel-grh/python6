@@ -401,26 +401,3 @@ class MainApp(QMainWindow):
         )
 
         dlg.exec()
-
-    def open_shop_order_edit(self, sho_number):
-
-        sho = self.mongo.shop_orders.find_one({
-            "sho_number": sho_number
-        })
-
-        if not sho:
-            QMessageBox.warning(
-                self,
-                "Not Found",
-                f"Shop Order {sho_number} not found."
-            )
-            return
-
-        dlg = EditShopOrderDialog(
-            self.mongo,
-            self.user,
-            sho,
-            self
-        )
-
-        dlg.exec()

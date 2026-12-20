@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
-    QLineEdit, QTableView, QHeaderView
+    QLineEdit, QTableView, QHeaderView, QPushButton
 )
 from PySide6.QtGui import QStandardItemModel, QStandardItem
 from PySide6.QtCore import Qt
@@ -12,11 +12,13 @@ from ui.components.logger_utils import log_event
 class WorkbenchPage(QWidget):
     def __init__(self, user, mongo, window):
         super().__init__()
+
+        print("Initializing WorkbenchPage")
+
         self.resize(1400, 600)
         self.user = user
         self.mongo = mongo
         self.window = window
-
 
         self._build_ui()
         self._load_workbench()
@@ -38,6 +40,19 @@ class WorkbenchPage(QWidget):
 
         # Filters row
         filter_row = QHBoxLayout()
+
+        # ---------------------------------------------------------
+        # Refresh Button
+        # ---------------------------------------------------------
+        self.btn_refresh = QPushButton("Refresh")
+
+        self.btn_refresh.clicked.connect(
+            self.refresh
+        )
+
+        filter_row.addWidget(
+            self.btn_refresh
+        )        
 
         # Order type filter
         filter_row.addWidget(QLabel("Order Type:"))
@@ -102,7 +117,7 @@ class WorkbenchPage(QWidget):
                 "status": so.get("status", ""),
                 "source_id": so["_id"],
                 "linked_so": so.get("so_number", ""),
-                "linked_so": so.get("enquiry_link", ""),   # ← THIS IS STEP 4
+                # "linked_so": so.get("enquiry_link", ""),   # ← THIS IS STEP 4
                 "held": bool(so.get("held", False))
             })
 
@@ -180,7 +195,7 @@ class WorkbenchPage(QWidget):
 
 
         # Build model
-        model = QStandardItemModel(len(rows), 6)
+        model = QStandardItemModel(len(rows), 7)
         model.setHorizontalHeaderLabels([
             "Type", "Number", "Customer", "Req Date", "Status", "SO Link", "Held"
         ])
@@ -258,6 +273,9 @@ class WorkbenchPage(QWidget):
                 int(order_number)
             )
 
+        # Refresh Workbench after order editor closes
+        if order_type in ("SO", "WO", "ShO"):
+            self.refresh()
+
     def refresh(self):
         self._load_workbench()
-
