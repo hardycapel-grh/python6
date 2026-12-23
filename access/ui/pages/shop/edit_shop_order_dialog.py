@@ -323,6 +323,16 @@ class EditShopOrderDialog(QDialog):
         )
 
         if status == "new":
+
+            if not self.shop_order.get("shop_bom"):
+                QMessageBox.warning(
+                    self,
+                    "BOM Required",
+                    "A Shop Order BOM must be loaded "
+                    "before the Shop Order can be released."
+                )
+                return
+
             self._update_status(
                 "released"
             )
@@ -422,14 +432,14 @@ class EditShopOrderDialog(QDialog):
 
         self.btn_load_master_bom.setEnabled(
             can_edit
-            and status == "released"
+            and status in ("new", "released")
             and not shop_bom_loaded
         )
 
         # Edit BOM
         self.btn_edit_bom.setEnabled(
             can_edit
-            and status in ("released", "in-work")
+            and status in ("new", "released", "in-work")
             and shop_bom_loaded
         )
 
@@ -501,7 +511,7 @@ class EditShopOrderDialog(QDialog):
 
     def _load_master_bom(self):
 
-        if self.shop_order.get("status") != "released":
+        if self.shop_order.get("status") not in ("new", "released"):
 
             QMessageBox.warning(
                 self,
@@ -675,12 +685,12 @@ class EditShopOrderDialog(QDialog):
 
         if self.shop_order.get(
             "status"
-        ) != "released":
+        ) not in ("new", "released"):
 
             QMessageBox.warning(
                 self,
                 "Not Allowed",
-                "The Shop Order must be released before a routing can be loaded."
+                "The Shop Order must be New or Released before a BOM can be loaded."
             )
 
             return
