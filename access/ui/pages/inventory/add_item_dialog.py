@@ -168,6 +168,26 @@ class AddItemDialog(QDialog):
         row.addWidget(self.ownership)
         layout.addLayout(row)
 
+        # ---------------------------------------------------------
+        # Intellectual Property Owner
+        # ---------------------------------------------------------
+        row = QHBoxLayout()
+
+        row.addWidget(
+            QLabel("IP Owner:")
+        )
+
+        self.ip_owner = QLineEdit()
+        self.ip_owner.setPlaceholderText(
+            "Company or organisation owning the design"
+        )
+
+        row.addWidget(
+            self.ip_owner
+        )
+
+        layout.addLayout(row)
+
         # Buttons
         btn_row = QHBoxLayout()
         self.btn_save = QPushButton("Create Item")
@@ -256,7 +276,9 @@ class AddItemDialog(QDialog):
             "customer": self.customer.text().strip() if self.store_type.currentText() == "Customer" else "",
 
             # Ownership
-            "ownership": self.ownership.currentText()
+            "ownership": self.ownership.currentText(),
+
+            "ip_owner": self.ip_owner.text().strip()
         }
 
         try:

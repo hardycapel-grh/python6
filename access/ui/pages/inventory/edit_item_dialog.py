@@ -162,6 +162,21 @@ class EditItemDialog(QDialog):
         self.ownership.setCurrentText(item.get("ownership", "Company"))
         layout.addWidget(self.ownership)
 
+        # ---------------------------------------------------------
+        # Intellectual Property Owner
+        # ---------------------------------------------------------
+        layout.addWidget(
+            QLabel("IP Owner")
+        )
+
+        self.ip_owner = QLineEdit(
+            item.get("ip_owner", "")
+        )
+
+        layout.addWidget(
+            self.ip_owner
+        )
+
         # Buttons
         btn_row = QHBoxLayout()
         btn_cancel = QPushButton("Cancel")
@@ -233,7 +248,9 @@ class EditItemDialog(QDialog):
             "customer": self.customer.text().strip() if self.store_type.currentText() == "Customer" else "",
 
             # Ownership
-            "ownership": self.ownership.currentText()
+            "ownership": self.ownership.currentText(),
+
+            "ip_owner": self.ip_owner.text().strip()
         }
 
         # Change tracking
