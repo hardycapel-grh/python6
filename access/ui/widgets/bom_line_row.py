@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QPushButton, QLabel, QSizePolicy, QComboBox
 )
 from PySide6.QtCore import Signal, QSize, Qt
+from uuid import uuid4
 
 ROW_HEIGHT = 26
 
@@ -17,10 +18,13 @@ class BOMLineRow(QWidget):
     changed = Signal()                     # NEW
     remove_requested = Signal(QWidget)
 
-    def __init__(self, items_list: list[dict], parent=None):
+    def __init__(self, items_list: list[dict], parent=None, line_id=None):
         super().__init__(parent)
 
         self.items_list = items_list
+
+        # Persistent identity for this BOM line
+        self.line_id = line_id or str(uuid4())
 
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.setFixedHeight(ROW_HEIGHT)
@@ -159,6 +163,7 @@ class BOMLineRow(QWidget):
             return None
 
         return {
+            "line_id": self.line_id,
             "component_part_number": item["part_number"],
             "component_revision": item["revision"],
             "quantity": self.qty_sb.value(),

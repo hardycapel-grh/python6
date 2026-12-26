@@ -43,7 +43,7 @@ def _sanitize_audit_value(value, key=None):
     # Recurse into dicts and sequence types to sanitize nested values.
     if isinstance(value, dict):
         return {name: _sanitize_audit_value(item, name) for name, item in value.items()}
-    if isinstance(value, (list, tuple)):
+    if value.__class__ in (list, tuple):
         return type(value)(_sanitize_audit_value(item) for item in value)
     return value
 
@@ -96,6 +96,10 @@ class MongoService:
             self.sales_orders = self.db["sales_orders"]
             self.works_orders = self.db["works_orders"]
             self.shop_orders = self.db["shop_orders"]
+
+            # Material requirements generated from Shop Order BOMs
+            self.material_requirements = self.db["material_requirements"]
+
             self.purchase_orders = self.db["purchase_orders"]
             self.inventory_movements = self.db["inventory_movements"]
             self.invoices = self.db["invoices"]

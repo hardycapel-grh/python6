@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from ui.pages.shop.edit_shop_order_bom_dialog import (
     EditShopOrderBomDialog
 )
+from uuid import uuid4
 
 
 class EditShopOrderDialog(QDialog):
@@ -550,10 +551,17 @@ class EditShopOrderDialog(QDialog):
             )
         )
 
-        # Copy BOM into the Shop Order
-        self.shop_order["shop_bom"] = (
-            bom.get("lines", [])
-        )
+        # ---------------------------------------------------------
+        # Copy master BOM into Shop Order
+        # Give each Shop Order BOM line its own identity
+        # ---------------------------------------------------------
+        self.shop_order["shop_bom"] = [
+            {
+                **line,
+                "line_id": str(uuid4())
+            }
+            for line in bom.get("lines", [])
+        ]
 
 
         # Store BOM revision for traceability

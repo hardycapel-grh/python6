@@ -56,7 +56,7 @@ class BOMEditorWidget(QWidget):
 
         self.source_revision_le.setText(
             "-"
-)
+        )
         self.revision_cb = QComboBox()
         self.revision_cb.addItems(["A", "B", "C"])
 
@@ -241,9 +241,21 @@ class BOMEditorWidget(QWidget):
     # ---------------------------------------------------------
     # Add row from DB (auto-load)
     # ---------------------------------------------------------
-    def add_row(self, component_part_number, component_revision, quantity, uom, comments, quantity_type):
+    def add_row(
+        self,
+        component_part_number,
+        component_revision,
+        quantity,
+        uom,
+        comments,
+        quantity_type,
+        line_id=None
+    ):
         """Add one BOM component line pre-populated from stored data."""
-        row = BOMLineRow(self.items_list)
+        row = BOMLineRow(
+            self.items_list,
+            line_id=line_id
+        )
 
         label = f"{component_part_number} (Rev {component_revision})"
 

@@ -106,6 +106,9 @@ class EditShopOrderBomDialog(QDialog):
                 quantity_type=line.get(
                     "quantity_type",
                     "Fixed"
+                ),
+                line_id=line.get(
+                    "line_id"
                 )
             )
 
