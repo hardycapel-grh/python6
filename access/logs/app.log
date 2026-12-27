@@ -39651,3 +39651,35 @@ Supported signatures:
 2026-12-25 22:58:51,710 [INFO] Workbench filters applied: user='hardycapel', type='All', status='All', search=''
 2026-12-25 22:58:52,743 [INFO] Sidebar clicked: user='hardycapel', label='Shop Orders'
 2026-12-25 23:06:57,032 [INFO] Sidebar clicked: user='hardycapel', label='Shop Orders'
+2026-12-26 22:45:42,111 [INFO] Connected to MongoDB
+2026-12-26 22:48:41,923 [INFO] Connected to MongoDB
+2026-12-26 22:48:42,062 [INFO] Connected to MongoDB
+2026-12-26 22:48:56,067 [INFO] Login attempt: hardycapel
+2026-12-26 22:48:56,301 [INFO] User 'hardycapel' authenticated successfully
+2026-12-26 22:48:56,973 [INFO] Building sidebar: user='hardycapel'
+2026-12-26 22:48:56,974 [DEBUG] Registering sidebar item: label='My Profile', required_permission='None'
+2026-12-26 22:48:56,974 [INFO] Sidebar item added: label='My Profile', user='hardycapel'
+2026-12-26 22:48:56,975 [DEBUG] Registering sidebar item: label='Log Viewer', required_permission='logs.read'
+2026-12-26 22:48:56,975 [INFO] Sidebar item added: label='Log Viewer', user='hardycapel'
+2026-12-26 22:48:56,975 [DEBUG] Registering sidebar item: label='Admin', required_permission='admin.access'
+2026-12-26 22:48:56,975 [INFO] Sidebar item added: label='Admin', user='hardycapel'
+2026-12-26 22:48:56,975 [DEBUG] Registering sidebar item: label='Labour Rates', required_permission='labour_rates.read'
+2026-12-26 22:48:56,975 [INFO] Sidebar item added: label='Labour Rates', user='hardycapel'
+2026-12-26 22:48:56,976 [DEBUG] Registering sidebar item: label='Inventory', required_permission='inventory.read'
+2026-12-26 22:48:56,976 [INFO] Sidebar item added: label='Inventory', user='hardycapel'
+2026-12-26 22:48:56,976 [DEBUG] Registering sidebar item: label='Sales Orders', required_permission='sales.read'
+2026-12-26 22:48:56,977 [INFO] Sidebar item added: label='Sales Orders', user='hardycapel'
+2026-12-26 22:48:56,977 [DEBUG] Registering sidebar item: label='Works Orders', required_permission='workorders.read'
+2026-12-26 22:48:56,977 [INFO] Sidebar item added: label='Works Orders', user='hardycapel'
+2026-12-26 22:48:56,977 [DEBUG] Registering sidebar item: label='Shop Orders', required_permission='shop_orders.read'
+2026-12-26 22:48:56,977 [INFO] Sidebar item added: label='Shop Orders', user='hardycapel'
+2026-12-26 22:48:56,977 [DEBUG] Registering sidebar item: label='Workbench', required_permission='workbench.access'
+2026-12-26 22:48:56,977 [INFO] Sidebar item added: label='Workbench', user='hardycapel'
+2026-12-26 22:48:56,977 [DEBUG] Registering sidebar item: label='Help', required_permission='help.access'
+2026-12-26 22:48:56,977 [INFO] Sidebar item added: label='Help', user='hardycapel'
+2026-12-26 22:48:56,977 [INFO] MainApp started: user='hardycapel'
+2026-12-26 22:48:59,544 [INFO] Sidebar clicked: user='hardycapel', label='Shop Orders'
+2026-12-26 22:49:20,539 [INFO] Connected to MongoDB
+2026-12-26 22:49:20,560 [INFO] Material requirements generated: user='hardycapel', sho_number='39', created='4', existing='0'
+2026-12-26 22:51:09,025 [INFO] Connected to MongoDB
+2026-12-26 22:51:09,034 [INFO] Material requirements generated: user='hardycapel', sho_number='39', created='0', existing='4'
