@@ -17,6 +17,10 @@ from ui.pages.shop.edit_shop_order_bom_dialog import (
 )
 from uuid import uuid4
 
+from services.material_requirements_service import (
+    MaterialRequirementsService
+)
+
 
 class EditShopOrderDialog(QDialog):
 
@@ -28,6 +32,15 @@ class EditShopOrderDialog(QDialog):
         self.mongo = mongo
         self.user = user
         self.shop_order = shop_order
+
+        # ---------------------------------------------------------
+        # Material Requirements Service
+        # ---------------------------------------------------------
+        self.material_requirements_service = (
+            MaterialRequirementsService(
+                self.mongo
+            )
+        )
 
         self.setWindowTitle(
             f"Shop Order {shop_order['sho_number']}"
@@ -351,42 +364,170 @@ class EditShopOrderDialog(QDialog):
     # ---------------------------------------------------------
     # Status Update
     # ---------------------------------------------------------
-    def _update_status(
-        self,
-        new_status
-    ):
+    def _update_status(self, new_status):
 
-        self.mongo.audit_log.insert_one({
-            "event": "shop_order.status_change",
-            "performed_by": self.user.username,
-            "timestamp": datetime.utcnow(),
-            "details": {
-                "sho_number": self.shop_order[
-                    "sho_number"
-                ],
-                "old_status": self.shop_order.get(
-                    "status"
-                ),
-                "new_status": new_status
-            }
-        })
-
-        self.mongo.shop_orders.update_one(
-            {
-                "sho_number":
-                    self.shop_order["sho_number"]
-            },
-            {
-                "$set": {
-                    "status": new_status,
-                    "notes":
-                        self.txt_notes.toPlainText(),
-                    "updated_by":
-                        self.user.username
-                }
-            }
+        old_status = self.shop_order.get(
+            "status"
         )
 
+        sho_number = self.shop_order[
+            "sho_number"
+        ]
+
+        # -----------------------------------------------------
+        # Validate requirements before release
+        # -----------------------------------------------------
+        if (
+            old_status == "new"
+            and new_status == "released"
+        ):
+
+            try:
+
+                self.material_requirements_service.generate_for_shop_order(
+                    sho_number=sho_number,
+                    performed_by=self.user.username,
+                    validate_only=True
+                )
+
+            except Exception as e:
+
+                QMessageBox.warning(
+                    self,
+                    "Release Blocked",
+                    "Material requirements validation failed.\n\n"
+                    f"{e}"
+                )
+
+                return
+
+        # -----------------------------------------------------
+        # Update Shop Order status
+        # -----------------------------------------------------
+        try:
+
+            result = self.mongo.shop_orders.update_one(
+                {
+                    "sho_number": sho_number,
+                    "status": old_status
+                },
+                {
+                    "$set": {
+                        "status": new_status,
+                        "notes": self.txt_notes.toPlainText(),
+                        "updated_by": self.user.username
+                    }
+                }
+            )
+
+            if result.matched_count != 1:
+                raise RuntimeError(
+                    "Shop Order status has changed or "
+                    "the Shop Order no longer exists."
+                )
+
+        except Exception as e:
+
+            QMessageBox.critical(
+                self,
+                "Status Update Failed",
+                str(e)
+            )
+
+            return
+
+        # -----------------------------------------------------
+        # Generate requirements after release
+        # -----------------------------------------------------
+        if (
+            old_status == "new"
+            and new_status == "released"
+        ):
+
+            try:
+
+                result = (
+                    self.material_requirements_service
+                    .generate_for_shop_order(
+                        sho_number=sho_number,
+                        performed_by=self.user.username
+                    )
+                )
+
+            except Exception as e:
+
+                # Attempt to restore the previous status.
+                try:
+                    rollback = self.mongo.shop_orders.update_one(
+                        {
+                            "sho_number": sho_number,
+                            "status": new_status
+                        },
+                        {
+                            "$set": {
+                                "status": old_status,
+                                "updated_by": self.user.username
+                            }
+                        }
+                    )
+
+                    if rollback.matched_count != 1:
+                        raise RuntimeError(
+                            "Shop Order status could not be restored."
+                        )
+
+                    message = (
+                        "Material requirement generation failed.\n\n"
+                        f"{e}\n\n"
+                        "Shop Order status was restored to New."
+                    )
+
+                except Exception as rollback_error:
+
+                    message = (
+                        "Material requirement generation failed.\n\n"
+                        f"{e}\n\n"
+                        "WARNING: The Shop Order status could "
+                        "not be restored automatically.\n\n"
+                        f"{rollback_error}\n\n"
+                        "Check the database before retrying."
+                    )
+
+                QMessageBox.critical(
+                    self,
+                    "Release Failed",
+                    message
+                )
+
+                return
+
+        # -----------------------------------------------------
+        # Audit successful status change
+        # -----------------------------------------------------
+        try:
+
+            self.mongo.audit(
+                event="shop_order.status_change",
+                performed_by=self.user.username,
+                target=sho_number,
+                details={
+                    "old_status": old_status,
+                    "new_status": new_status
+                }
+            )
+
+        except Exception as e:
+
+            QMessageBox.warning(
+                self,
+                "Audit Warning",
+                "The status was updated, but the audit "
+                f"record could not be written:\n{e}"
+            )
+
+        # -----------------------------------------------------
+        # Update local state and UI
+        # -----------------------------------------------------
         self.shop_order["status"] = new_status
 
         self.txt_status.setText(
@@ -396,7 +537,22 @@ class EditShopOrderDialog(QDialog):
         self._update_workflow_button()
         self._apply_locking_rules()
 
-        if new_status == "finished":
+        # -----------------------------------------------------
+        # Confirmation
+        # -----------------------------------------------------
+        if new_status == "released":
+
+            QMessageBox.information(
+                self,
+                "Shop Order Released",
+                "Shop Order released successfully.\n\n"
+                f"Material requirements created: "
+                f"{result['created']}\n"
+                f"Existing requirements: "
+                f"{result['existing']}"
+            )
+
+        elif new_status == "finished":
 
             QMessageBox.information(
                 self,

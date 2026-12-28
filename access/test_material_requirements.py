@@ -13,7 +13,8 @@ def main():
         mongo
     )
 
-    sho_number = 39
+    sho_number = 40
+
 
     # Generate requirements
     result = service.generate_for_shop_order(

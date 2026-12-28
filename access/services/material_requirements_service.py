@@ -86,7 +86,8 @@ class MaterialRequirementsService:
     def generate_for_shop_order(
         self,
         sho_number,
-        performed_by
+        performed_by,
+        validate_only=False
     ):
 
         shop_order = self.mongo.shop_orders.find_one({
@@ -98,10 +99,18 @@ class MaterialRequirementsService:
                 f"Shop Order {sho_number} not found."
             )
 
-        if shop_order.get("status") != "released":
+        status = shop_order.get("status")
+
+        if validate_only:
+            allowed_statuses = ("new", "released")
+        else:
+            allowed_statuses = ("released",)
+
+        if status not in allowed_statuses:
             raise ValueError(
-                "Material requirements can only be generated "
-                "for released Shop Orders."
+                f"Cannot process material requirements "
+                f"for Shop Order {sho_number} "
+                f"with status '{status}'."
             )
 
         shop_bom = shop_order.get("shop_bom", [])
@@ -229,6 +238,17 @@ class MaterialRequirementsService:
                     "req_date"
                 )
             })
+
+        # -----------------------------------------------------
+        # Validation only - do not write to MongoDB
+        # -----------------------------------------------------
+        if validate_only:
+
+            return {
+                "sho_number": sho_number,
+                "valid": True,
+                "total": len(prepared)
+            }
 
         # -----------------------------------------------------
         # Save requirements
