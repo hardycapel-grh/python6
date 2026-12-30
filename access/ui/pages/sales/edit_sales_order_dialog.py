@@ -560,11 +560,14 @@ class EditSalesOrderDialog(QDialog):
     def _prompt_enquiry_link(self):
         customer = self.customer_combo.currentText()
 
+        current_so_number = self.sales_order["so_number"]
+
         #code below is the deisred code.
         enquiries = list(self.mongo.sales_orders.find({
             "type": "enquiry",
             "customer": customer,
-            "status": {"$nin": ["cancelled"]}
+            "status": {"$nin": ["cancelled"]},
+            "so_number": {"$ne": current_so_number}
         }))
 
         # code below is to ensure that only enquiries that are not cancelled are shown
