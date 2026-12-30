@@ -307,6 +307,7 @@ class SalesOrderListPage(QWidget):
                 "wo_number": self.mongo.get_next_works_order_number(),
                 "so_number": data["so_number"],
                 "customer": data.get("customer"),
+                "customer_id": data.get("customer_id"),
                 "req_date": data.get("req_date"),
                 "status": "new",
                 "type": data.get("type", "enquiry"),
@@ -691,6 +692,7 @@ class SalesOrderListPage(QWidget):
             # "so_number": self._generate_new_so_number(),
             "so_number": str(self.mongo.get_next_sales_order_number()),
             "customer": so.get("customer"),
+            "customer_id": so.get("customer_id"),
             "req_date": so.get("req_date"),
             "status": "new",
             "type": so.get("type"),
@@ -712,6 +714,7 @@ class SalesOrderListPage(QWidget):
             "wo_number": self.mongo.get_next_works_order_number(),
             "so_number": cloned["so_number"],
             "customer": cloned.get("customer"),
+            "customer_id": cloned.get("customer_id"),
             "req_date": cloned.get("req_date"),
             "status": "new",
             "held": False,                     # ← REQUIRED

@@ -327,7 +327,7 @@ class EditFirmWorksOrderDialog(QDialog):
             "so_number": self.works_order.get("so_number"),
             "req_date": self.works_order.get("req_date"),
             "customer": self.works_order.get("customer"),
-
+            "customer_id": self.works_order.get("customer_id"),
             "part_number": bom_item["part_number"],
             "description": bom_item["description"],
             "qty": qty_to_make,

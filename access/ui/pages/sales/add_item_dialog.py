@@ -42,9 +42,13 @@ class AddItemDialog(QDialog):
         self.setWindowTitle("Add Sales Order Item")
         self.setMinimumWidth(450)
 
+        # ---------------------------------------------------------
         # Fetch customers from MongoDB
-        suppliers_collection = self.mongo.suppliers
-        customers = [doc.get("name", "") for doc in suppliers_collection.find({})]
+        # Preserve their MongoDB IDs
+        # ---------------------------------------------------------
+        customers = list(
+            self.mongo.suppliers.find({}).sort("name", 1)
+        )
 
         # Main layout
         main_layout = QVBoxLayout(self)
@@ -59,10 +63,23 @@ class AddItemDialog(QDialog):
 
         form.addRow("SO Number:", self.so_number_edit)
 
+        # ---------------------------------------------------------
         # Customer dropdown
+        # Display name, store MongoDB ID
+        # ---------------------------------------------------------
         self.customer_combo = QComboBox()
-        self.customer_combo.addItems(customers)
-        form.addRow("Customer:", self.customer_combo)
+
+        for customer in customers:
+
+            self.customer_combo.addItem(
+                customer.get("name", ""),
+                customer["_id"]
+            )
+
+        form.addRow(
+            "Customer:",
+            self.customer_combo
+        )
 
         # Req Date (calendar selector)
         self.req_date_edit = QDateEdit()
@@ -224,6 +241,7 @@ class AddItemDialog(QDialog):
         return {
             "so_number": self.so_number_edit.text().strip(),
             "customer": self.customer_combo.currentText(),
+            "customer_id": self.customer_combo.currentData(),
             "req_date": self.req_date_edit.date().toString("yyyy-MM-dd"),
             "status": "new",
             "type": self.type_combo.currentText(),

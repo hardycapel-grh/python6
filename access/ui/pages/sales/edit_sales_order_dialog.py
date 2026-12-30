@@ -639,12 +639,29 @@ class EditSalesOrderDialog(QDialog):
     def _attach_wo(self):
         so_number = self.sales_order["so_number"]
 
+        # ---------------------------------------------------------
+        # Validate Customer ID
+        # ---------------------------------------------------------
+        customer_id = self.sales_order.get("customer_id")
+
+        if not customer_id:
+            QMessageBox.warning(
+                self,
+                "Customer ID Missing",
+                f"Sales Order {so_number} has no Customer ID.\n\n"
+                "A Works Order cannot be attached until the "
+                "customer has been correctly identified.\n\n"
+                "Please update the Sales Order customer details."
+            )
+            return
+
         wo_number = self.mongo.get_next_works_order_number()
 
         self.mongo.works_orders.insert_one({
             "wo_number": wo_number,
             "so_number": so_number,
             "customer": self.sales_order["customer"],
+            "customer_id": self.sales_order.get("customer_id"),
             "req_date": self.sales_order.get("req_date"),
             "items": [],
             "status": "new",
